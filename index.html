@@ -1,44 +1,272 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ماشین حساب آرب روزانه</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><meta name="calendar" content="persian-solar"><title>مدیریت آرب</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:16px;background:linear-gradient(135deg,#eef4ff,#f5efff);color:#18181b;font-family:Tahoma,Arial,sans-serif}
-.app{max-width:620px;margin:auto;background:#fff;border-radius:20px;padding:19px;box-shadow:0 8px 30px #00000012}
-h1{font-size:24px;margin:0 0 6px}.sub{color:#71717a;font-size:13px;margin-bottom:16px}
-label{display:block;font-weight:700;margin:9px 0 6px}input{width:100%;padding:12px;border:1px solid #c7d2fe;border-radius:11px;font-size:18px;outline:none}
-.row{display:flex;gap:8px}.row button{flex:1}button{border:0;border-radius:10px;padding:11px 9px;font-size:14px;font-weight:700;cursor:pointer;margin-top:9px}
-.normal{background:#2563eb;color:#fff}.loss{background:#7c3aed;color:#fff}.gray{background:#e8e7f3;color:#3730a3}
-.card{margin-top:14px;padding:14px;border-radius:14px;background:#f8f8ff;border:1px solid #e0e7ff}.big{font-size:23px;font-weight:800;margin:7px 0}.good{color:#1d4ed8}.bad{color:#6d28d9}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.stat{background:#fff;border:1px solid #e4e4e7;border-radius:11px;padding:9px;font-size:13px}.stat b{display:block;font-size:17px;margin-top:3px}
-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}th,td{padding:8px 4px;border-bottom:1px solid #e4e4e7;text-align:center}.empty{color:#71717a;text-align:center}.note{font-size:11px;color:#71717a;line-height:1.8;margin-top:10px}
-@media(max-width:420px){.app{padding:15px}.stats{grid-template-columns:1fr 1fr}table{font-size:11px}}
-</style>
-</head>
-<body>
-<div class="app">
-<h1>ماشین حساب آرب</h1>
-<div class="sub">هر خط ۲۳٬۰۰۰ تومان • کمیسیون هر آرب ۴۰۰٬۰۰۰ تومان</div>
-<label for="lines">تعداد خط‌های آرب</label>
-<input id="lines" type="number" min="0" step="1" inputmode="numeric" placeholder="مثلاً ۲۰">
-<div class="row"><button class="normal" id="normalBtn">➕ آرب عادی</button><button class="loss" id="lossBtn">🔻 آرب ضرری</button></div>
-<div id="last" class="card" style="display:none"></div>
-<div class="row"><button class="gray" id="undoBtn">حذف آخرین ثبت</button><button class="gray" id="clearBtn">پاک کردن روز</button></div>
-<div id="summary" class="card"></div><div id="list"></div>
-<div class="note"><strong>محاسبه:</strong><br>آرب عادی = (خط × ۲۳٬۰۰۰) − ۴۰۰٬۰۰۰<br>آرب ضرری = (خط × ۲۳٬۰۰۰) + ۴۰۰٬۰۰۰ کسر از کارکرد روز<br><strong>کمیسیون روزانه = تعداد کل آرب × ۴۰۰٬۰۰۰ تومان</strong></div>
-</div>
+:root{--bg:#0b1220;--panel:#131e30;--panel2:#1b2940;--line:#2a3a52;--txt:#edf3fb;--muted:#9aabc2;--green:#27c58a;--red:#ef6675;--blue:#72a9ff;--gold:#f4c66a;--input:#0b1422;--arb:#101a2a;--notice:#0c1727;--body1:#101b2d;--body2:#080e18;--shadow:#0002}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101b2d,#080e18);color:var(--txt);font-family:Tahoma,Arial,sans-serif;line-height:1.7}
+.wrap{max-width:760px;margin:auto;padding:13px 11px 36px}.head{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px}.head h1{font-size:22px;margin:0}.sub{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tab{flex:1;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:11px;border-radius:12px;font-weight:bold}.tab.active{background:#24436b;color:white;border-color:#4776ad}
+.card{background:rgba(19,30,48,.96);border:1px solid var(--line);border-radius:15px;padding:12px;margin:9px 0;box-shadow:0 8px 25px #0002}.card h2{font-size:16px;margin:0 0 12px}.rooms{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.room{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:11px;padding:10px 7px;font-weight:bold}.room small{display:block;color:var(--muted);font-weight:normal;font-size:9px;line-height:1.35}.room.selected{border:2px solid var(--green);background:#123b37;color:#bfffe7}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}input{width:100%;background:#0b1422;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;outline:none}input:focus{border-color:var(--blue)}
+.btn.close-soft{background:#c9b8ee;color:#34234f}.btn{border:0;border-radius:10px;padding:10px 12px;color:#07111e;font-weight:bold;font-size:14px;background:var(--blue);width:100%;margin-top:12px}.btn.green{background:var(--green)}.btn.red{background:var(--red)}.btn.gold{background:var(--gold)}.btn.ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+.row{display:flex;gap:8px}.row>*{flex:1}.muted{color:var(--muted)}.hidden{display:none!important}
+.arb{border:1px solid var(--line);border-radius:12px;padding:11px;margin:8px 0;background:#101a2a}.arbtop{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{font-size:11px;padding:4px 9px;border-radius:30px;background:#243b56;color:#bcd7ff}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}.stat{background:#0b1422;border-radius:9px;padding:7px}.stat b{display:block;font-size:15px}.stat.commission b{font-size:12px}.stat span{font-size:11px;color:var(--muted)}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}.actions button{margin:0;padding:10px 4px;font-size:12px}.inline-panel{margin-top:12px;padding:13px;border:1px solid #4776ad;border-radius:13px;background:#0c1727}.inline-panel .rooms{margin-top:8px}.inline-panel .btn{margin-top:9px}.section{margin-top:16px}.total{font-size:23px;font-weight:bold}.positive{color:var(--green)}.negative{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:9px 5px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--muted)}
+.notice{font-size:12px;color:var(--muted);background:#0c1727;padding:10px;border-radius:10px;margin-top:10px}
+
+body{background:linear-gradient(160deg,var(--body1),var(--body2))}
+input{background:var(--input)}
+.arb{background:var(--arb)}
+.stat{background:var(--input)}
+.notice,.inline-panel{background:var(--notice)}
+body[data-theme="light"]{
+ --bg:#f3f6fb;--panel:#ffffff;--panel2:#e9eff7;--line:#d2dce9;--txt:#1b293b;--muted:#64748b;
+ --green:#159b70;--red:#d94b5b;--blue:#3979d8;--gold:#d79b28;--input:#f7f9fc;--arb:#f8fafd;
+ --notice:#edf3fa;--body1:#f5f8fc;--body2:#e8eef6;--shadow:#24364b12
+}
+body[data-theme="light"] .card{background:rgba(255,255,255,.97);box-shadow:0 8px 25px var(--shadow)}
+body[data-theme="light"] .room.selected{background:#dff7ee;color:#126447}
+body[data-theme="light"] .tab.active{background:#dceaff;color:#174b8d;border-color:#9bbce9}
+body[data-theme="light"] .pill{background:#e5edf8;color:#31577f}
+body[data-theme="light"] .btn{color:#fff}
+body[data-theme="light"] .btn.ghost{color:var(--txt)}
+body[data-theme="light"] .inline-panel{border-color:#9bbce9}
+.theme-toggle{width:auto;margin:0;padding:8px 12px;white-space:nowrap}
+@media(min-width:600px){.rooms{grid-template-columns:repeat(4,1fr)}}
+
+
+/* Compact laptop layout */
+.wrap{max-width:900px;padding:6px 10px 16px}
+.head{margin:3px 0 9px}
+.head h1{font-size:19px}
+.tabs{gap:6px;margin-bottom:8px}
+.tab{padding:7px 8px;border-radius:9px;font-size:12px}
+.card{padding:9px;margin:6px 0;border-radius:12px;box-shadow:0 4px 14px var(--shadow)}
+.card h2{font-size:14px;margin:0 0 7px}
+.rooms{gap:6px}
+.room{padding:7px 6px;border-radius:9px;font-size:12px}
+.room small{font-size:9px}
+label{font-size:11px;margin:7px 0 3px}
+input{padding:7px 9px;font-size:13px;border-radius:8px}
+.btn{padding:7px 9px;font-size:12px;margin-top:7px;border-radius:8px}
+.row{gap:6px}
+.arb{padding:8px;margin:5px 0;border-radius:9px}
+.arbtop{font-size:12px}
+.stats{gap:5px;margin:7px 0}
+.stat{padding:5px 7px;border-radius:7px}
+.stat b{font-size:13px}
+.stat.commission b{font-size:11px}
+.stat span{font-size:10px}
+.actions{gap:5px;margin-top:7px}
+.actions button{padding:7px 3px;font-size:11px}
+.inline-panel{margin-top:7px;padding:9px;border-radius:10px}
+.inline-panel .btn{margin-top:6px}
+.section{margin-top:10px}
+.total{font-size:19px}
+table{font-size:11px}
+td,th{padding:5px 4px}
+.notice{font-size:10px;padding:7px;margin-top:7px}
+.pill{font-size:10px;padding:3px 7px}
+@media(min-width:900px) and (min-height:650px){
+  .wrap{max-width:980px;padding-top:4px}
+  .card{padding:8px;margin:5px 0}
+  .section{margin-top:8px}
+  .stats{margin:6px 0}
+  td,th{padding:4px}
+}
+@media(max-height:760px) and (min-width:700px){
+  .wrap{padding-top:3px;padding-bottom:8px}
+  .head{margin:1px 0 6px}
+  .tabs{margin-bottom:6px}
+  .card{padding:7px;margin:4px 0}
+  .card h2{margin-bottom:5px}
+  .stats{margin:5px 0}
+  .section{margin-top:7px}
+  .notice{padding:6px;margin-top:5px}
+}
+
+</style></head>
+<body><main class="wrap">
+<header class="head"><div><h1>دفتر مدیریت آرب</h1><div class="sub">ثبت ساده، پیگیری و گزارش عملکرد</div></div><div style="display:flex;align-items:center;gap:7px"><button class="btn ghost theme-toggle" id="themeToggle" type="button">☀️ تم روشن</button><div class="pill">نسخه ۲</div></div></header>
+<nav class="tabs"><button class="tab active" data-tab="main">ثبت آرب</button><button class="tab" data-tab="reports">گزارش‌ها</button><button class="tab" data-tab="history">تاریخچه</button><button class="tab" data-tab="settings">تنظیمات</button></nav>
+<section id="main">
+<div class="card"><h2>＋ شروع آرب جدید</h2><div class="rooms" id="startRooms"></div>
+<label>تعداد خطوط اولیه</label><input id="startLines" type="number" min="0" step="1" placeholder="مثلاً ۵۰" inputmode="numeric">
+<div class="notice" id="startCommission">کمیسیون شروع: ۰ تومان</div><button class="btn green" id="createArb">ثبت و شروع آرب</button></div>
+<div class="card"><h2>گزارش امروز</h2><div id="mainDailyReport" class="section"></div><button class="btn green" id="endDayBtn">پایان روز</button></div>
+<div class="card"><h2>آرب‌های باز</h2><div id="openList" class="muted">هنوز آرب بازی ثبت نشده.</div></div>
+</section>
+<section id="reports" class="hidden"><div class="card"><h2>گزارش عملکرد</h2><div class="row"><button class="btn ghost" data-period="day">امروز</button><button class="btn ghost" data-period="week">این هفته</button><button class="btn ghost" data-period="month">این ماه</button></div><div id="reportContent" class="section"></div><div class="section"><h2>ثبت پایان دوره</h2><div class="row"><button class="btn gold" data-close-period="day">پایان امروز</button><button class="btn gold" data-close-period="week">پایان هفته</button><button class="btn gold" data-close-period="month">پایان ماه</button></div><div class="notice">پایان دوره فقط گزارش را ذخیره می‌کند؛ آرب‌های باز بسته نمی‌شوند و برای روز بعد باقی می‌مانند.</div><div id="closureList"></div></div></div><div class="card"><h2>پشتیبان و خروجی</h2><div class="row"><button class="btn" id="csvBtn">دریافت CSV</button><button class="btn ghost" id="backupBtn">پشتیبان JSON</button></div><label class="btn ghost" style="display:block;text-align:center;cursor:pointer">بازیابی پشتیبان JSON<input id="restoreFile" type="file" accept=".json,application/json" style="display:none"></label></div></section>
+<section id="history" class="hidden"><div class="card"><h2>تاریخچه آرب‌ها</h2><div id="historyList"></div></div></section>
+<section id="settings" class="hidden"><div class="card"><h2>تنظیم کمیسیون اتاق‌ها</h2><div id="commissionSettings"></div><button class="btn green" id="saveSettings">ذخیره نرخ‌ها</button><div class="notice">تغییر نرخ‌ها فقط روی آرب‌های جدید اعمال می‌شود؛ کمیسیون پرونده‌های قبلی ثابت می‌ماند.</div></div></section>
+</main>
 <script>
-const RATE=23000,COMM=400000,KEY="arb_day_new_v2";let items=JSON.parse(localStorage.getItem(KEY)||"[]");
-function toman(n){return new Intl.NumberFormat("fa-IR").format(Math.round(Math.abs(n)))+" تومان"}function count(n){return new Intl.NumberFormat("fa-IR").format(n)}function save(){localStorage.setItem(KEY,JSON.stringify(items))}
-function add(isLoss){const input=document.getElementById("lines"),lines=Number(input.value);if(!Number.isInteger(lines)||lines<=0){alert("لطفاً تعداد خط را درست وارد کن.");return}const gross=lines*RATE,effect=isLoss?-(gross+COMM):gross-COMM;items.push({lines,isLoss,gross,effect});save();const last=document.getElementById("last");last.style.display="block";last.innerHTML=`<div>ثبت شد: <b>${isLoss?"آرب ضرری 🔻":"آرب عادی ➕"}</b></div><div>${count(lines)} خط — مبلغ خطوط: ${toman(gross)}</div><div>کمیسیون این آرب: <b>${toman(COMM)}</b></div><div class="${effect>=0?"good":"bad"} big">${effect>=0?"+":"−"} ${toman(effect)}</div>`;input.value="";input.focus();render()}
-function undo(){if(!items.length)return;items.pop();save();render()}
-function clearDay(){if(items.length&&confirm("همه ثبت‌های امروز پاک شود؟")){items=[];save();document.getElementById("last").style.display="none";render()}}
-function render(){const normal=items.filter(x=>!x.isLoss),losses=items.filter(x=>x.isLoss),totalLines=items.reduce((s,x)=>s+x.lines,0),normalGross=normal.reduce((s,x)=>s+x.gross,0),lossGross=losses.reduce((s,x)=>s+x.gross,0),normalNet=normal.reduce((s,x)=>s+x.effect,0),lossDeduction=losses.reduce((s,x)=>s+(x.gross+COMM),0),totalCommission=items.length*COMM,net=items.reduce((s,x)=>s+x.effect,0);
-document.getElementById("summary").innerHTML=`<b>گزارش امروز</b><div class="big ${net>=0?"good":"bad"}">${net>=0?"کارکرد خالص":"کسر / ضرر خالص"}: ${net<0?"− ":"+ "}${toman(net)}</div><div class="stats"><div class="stat">تعداد کل آرب<b>${count(items.length)}</b></div><div class="stat">مجموع خط‌ها<b>${count(totalLines)}</b></div><div class="stat">آرب عادی<b>${count(normal.length)}</b></div><div class="stat">آرب ضرری<b>${count(losses.length)}</b></div><div class="stat">💰 کل کمیسیون امروز<b>${toman(totalCommission)}</b></div><div class="stat">درآمد ناخالص عادی<b>${toman(normalGross)}</b></div><div class="stat">کارکرد خالص عادی<b>${toman(normalNet)}</b></div><div class="stat">مبلغ خطوط ضرری<b>${toman(lossGross)}</b></div><div class="stat">کسر آرب ضرری<b class="bad">${toman(lossDeduction)}</b></div></div>`;
-if(!items.length){document.getElementById("list").innerHTML='<div class="card empty">هنوز آربی ثبت نشده.</div>';return}
-let rows=items.map((x,i)=>`<tr><td>${count(i+1)}</td><td>${x.isLoss?"ضرری 🔻":"عادی ➕"}</td><td>${count(x.lines)}</td><td>${toman(x.gross)}</td><td>${toman(COMM)}</td><td class="${x.effect>=0?"good":"bad"}">${x.effect>=0?"+":"−"}${toman(x.effect)}</td></tr>`).join("");
-document.getElementById("list").innerHTML=`<div class="card"><b>آرب‌های ثبت‌شده امروز</b><table><thead><tr><th>#</th><th>نوع</th><th>خط</th><th>مبلغ</th><th>کمیسیون</th><th>اثر روز</th></tr></thead><tbody>${rows}</tbody></table></div>`}
-document.getElementById("normalBtn").addEventListener("click",()=>add(false));document.getElementById("lossBtn").addEventListener("click",()=>add(true));document.getElementById("undoBtn").addEventListener("click",undo);document.getElementById("clearBtn").addEventListener("click",clearDay);document.getElementById("lines").addEventListener("keydown",e=>{if(e.key==="Enter")add(false)});render();
-</script></body></html>
+const defaults={Farzad:240000,Midas:170000,Zarivar:160000,Royal:160000};
+const PROFIT_PER_LINE=23000;
+const names={Farzad:'فرزاد',Midas:'میداس',Royal:'رویال',Zarivar:'زریوار'};
+let data=JSON.parse(localStorage.getItem('arbManagerV2')||'null')||{rates:{...defaults},arbs:[],events:[],closures:[]};if(!data.closures)data.closures=[];
+let selected=[];
+const fmt=n=>Math.round(Number(n)||0).toLocaleString('fa-IR');
+const money=n=>fmt(n)+' تومان';
+const dateKey=d=>{let x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+const monthKey=d=>{let p=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{calendar:'persian',year:'numeric',month:'2-digit'}).formatToParts(d);return `${p.find(x=>x.type==='year').value}-${p.find(x=>x.type==='month').value}`};
+const today=()=>dateKey(new Date());
+const faDate=v=>{if(!v)return '—';let d=typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?new Date(v+'T12:00:00'):new Date(v);return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d)};
+const faDateTime=v=>{if(!v)return '—';let d=new Date(v);return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(d)};
+const save=()=>localStorage.setItem('arbManagerV2',JSON.stringify(data));
+const sumCommission=a=>(a.commissions||[]).reduce((s,x)=>s+(Number(x.amount)||0),0);
+const roomButtons=(target,chosen,mode='multi')=>{document.getElementById(target).innerHTML=Object.keys(names).map(k=>`<button class="room ${chosen.includes(k)?'selected':''}" data-room="${k}">${names[k]}<small>${money(data.rates[k])}</small></button>`).join('');document.querySelectorAll(`#${target} [data-room]`).forEach(b=>b.onclick=()=>{let k=b.dataset.room;if(mode==='single')chosen.splice(0,chosen.length,k);else chosen.includes(k)?chosen.splice(chosen.indexOf(k),1):chosen.push(k);roomButtons(target,chosen,mode);if(target==='startRooms')updateStart()})};
+function updateStart(){let c=selected.reduce((s,k)=>s+data.rates[k],0);document.getElementById('startCommission').textContent='کمیسیون شروع: '+money(c)}
+function event(a,type,detail){let e={date:today(),type,detail};a.events.push(e);data.events.push({arbId:a.id,...e})}
+document.getElementById('createArb').onclick=()=>{let lines=+document.getElementById('startLines').value;if(selected.length<2)return alert('حداقل دو اتاق انتخاب کن.');if(!Number.isInteger(lines)||lines<0)return alert('تعداد خطوط را درست وارد کن.');let a={id:Date.now()+Math.random(),date:today(),status:'open',lines,rooms:[...selected],commissions:selected.map(k=>({room:k,amount:data.rates[k]})),events:[]};event(a,'شروع',`${lines} خط، ${selected.map(k=>names[k]).join(' و ')}`);data.arbs.unshift(a);save();selected=[];document.getElementById('startLines').value='';roomButtons('startRooms',selected);updateStart();render();};
+function renderOpen(){
+ let el=document.getElementById('openList'),open=data.arbs.filter(a=>a.status==='open');
+ if(!open.length){el.textContent='هنوز آرب بازی ثبت نشده.';return}
+ el.innerHTML=open.map(a=>{const net=(Number(a.lines)||0)*PROFIT_PER_LINE-sumCommission(a);return `<article class="arb open-arb-card" data-arb="${a.id}"><div class="arbtop"><b>آرب ${data.arbs.indexOf(a)+1}</b><div class="open-tools"><span class="pill">باز</span><button type="button" class="open-delete" data-action="delete" data-id="${a.id}" title="حذف آرب" aria-label="حذف آرب">×</button></div></div><div class="stats open-stats"><div class="stat"><span>خط</span><b>${fmt(a.lines)}</b></div><div class="stat"><span>سود و زیان</span><b class="${net>=0?'positive':'negative'}">${money(net)}</b></div><div class="stat commission"><span>مجموع کمیسیون</span><b>${money(sumCommission(a))}</b></div></div><div class="muted" style="font-size:12px">اتاق‌ها: ${a.rooms.map(k=>names[k]).join('، ')}</div><div class="muted" style="font-size:12px">مسیر: ${a.events.map(e=>e.type==='ارتقا'?e.detail:'').filter(Boolean).join(' ← ')||'شروع اولیه'}</div><div class="actions"><button class="btn" data-action="upgrade" data-id="${a.id}">ارتقا</button><button class="btn close-soft" data-action="close" data-id="${a.id}">بستن</button><button class="btn green" data-action="profit" data-id="${a.id}">بستن با سود</button></div><div class="inline-slot"></div></article>`}).join('');
+ el.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>operate(b.dataset.id,b.dataset.action));
+}
+function operate(id,action){
+ if(action==='delete'){deleteArb(id);return;}
+ let a=data.arbs.find(x=>String(x.id)===id),card=document.querySelector(`[data-arb="${id}"]`);if(!a||!card)return;
+ const slot=card.querySelector('.inline-slot');
+ if(action==='upgrade'){
+  if(slot.dataset.mode===action){slot.innerHTML='';slot.dataset.mode='';return;}
+  slot.dataset.mode=action;let chosen=[];
+  slot.innerHTML=`<div class="inline-panel"><h2>ثبت ارتقا</h2><label>اتاق یا اتاق‌های ارتقا</label><div class="rooms panel-rooms"></div><label>نوع تغییر</label><div class="result-choice"><button type="button" class="btn green line-plus">افزایش</button><button type="button" class="btn ghost line-minus">کاهش</button></div><div class="notice panel-commission">کمیسیون ارتقا: ۰ تومان</div><label>تعداد خطوط</label><input class="panel-lines" type="number" min="1" step="1" placeholder="مثلاً ۱۰۰" inputmode="numeric"><div class="notice line-preview">تغییر خطوط: +۰</div><div class="panel-actions"><button class="btn green panel-confirm">ثبت ارتقا</button><button class="btn ghost panel-cancel">انصراف</button></div></div>`;
+  let sign=1;const lineInput=slot.querySelector('.panel-lines');const linePreview=slot.querySelector('.line-preview');const setSign=v=>{sign=v;slot.querySelector('.line-plus').className='btn '+(v===1?'green':'ghost')+' line-plus';slot.querySelector('.line-minus').className='btn '+(v===-1?'green':'ghost')+' line-minus';linePreview.textContent='تغییر خطوط: '+fmt(sign*(Number(lineInput.value)||0))};slot.querySelector('.line-plus').onclick=()=>setSign(1);slot.querySelector('.line-minus').onclick=()=>setSign(-1);lineInput.oninput=()=>setSign(sign);const rooms=slot.querySelector('.panel-rooms');rooms.innerHTML=Object.keys(names).map(k=>`<button type="button" class="room" data-room="${k}">${names[k]}<small>${money(data.rates[k])}</small></button>`).join('');
+  rooms.querySelectorAll('[data-room]').forEach(btn=>btn.onclick=()=>{let k=btn.dataset.room;chosen.includes(k)?chosen.splice(chosen.indexOf(k),1):chosen.push(k);btn.classList.toggle('selected',chosen.includes(k));slot.querySelector('.panel-commission').textContent='کمیسیون ارتقا: '+money(chosen.reduce((s,x)=>s+data.rates[x],0));});
+  slot.querySelector('.panel-cancel').onclick=()=>{slot.innerHTML='';slot.dataset.mode=''};
+  slot.querySelector('.panel-confirm').onclick=()=>{let lines=Number(slot.querySelector('.panel-lines').value);if(!Number.isInteger(lines)||lines<1)return alert('تعداد خطوط معتبر نیست.');if(!chosen.length)return alert('حداقل یک اتاق ارتقا انتخاب کن.');const delta=sign*lines;a.lines=(Number(a.lines)||0)+delta;chosen.forEach(k=>{if(!a.rooms.includes(k))a.rooms.push(k);a.commissions.push({room:k,amount:data.rates[k]})});event(a,'ارتقا',`${fmt(delta)} خط به ${chosen.map(k=>names[k]).join(' و ')}؛ کمیسیون ${money(chosen.reduce((s,k)=>s+data.rates[k],0))}`);save();render()};return;
+ }
+ // بستن عادی بدون پرسش: محاسبه خودکار بر اساس خطوط خالص و کمیسیون
+ if(action==='close'){
+  const gross=(Number(a.lines)||0)*PROFIT_PER_LINE;
+  a.status='closed';a.closedDate=today();a.gross=gross;a.result=gross-sumCommission(a);a.resultType=gross<0?'loss':'profit';a.resultAmount=Math.abs(gross);
+  event(a,'بستن خودکار',`${fmt(a.lines)} خط × ${money(PROFIT_PER_LINE)}؛ کمیسیون ${money(sumCommission(a))}؛ خالص ${money(a.result)}`);save();render();return;
+ }
+ // بستن با سود: تعداد خطوط سود را می‌گیرد، نه مبلغ تومان
+ const mode='profit';if(slot.dataset.mode===mode){slot.innerHTML='';slot.dataset.mode='';return;}
+ slot.dataset.mode=mode;
+ slot.innerHTML=`<div class="inline-panel"><h2>بستن با سود</h2><label>تعداد خطوط سود</label><input class="profit-lines" type="number" min="0" step="1" placeholder="مثلاً ۵۰" inputmode="numeric"><div class="profit-results"><div class="stat"><span>سود خالص</span><b class="profit-net">—</b></div><div class="stat"><span>سود بستن</span><b class="profit-close">—</b></div></div><button class="btn green settle-confirm">ثبت و بستن آرب</button><button class="btn ghost panel-cancel">انصراف</button></div>`;
+ const input=slot.querySelector('.profit-lines'),netBox=slot.querySelector('.profit-net'),closeBox=slot.querySelector('.profit-close');
+ const update=()=>{const n=Number(input.value)||0,totalLines=(Number(a.lines)||0)+n,gross=totalLines*PROFIT_PER_LINE,closeProfit=n*PROFIT_PER_LINE,commission=sumCommission(a),net=gross-commission;netBox.textContent=money(net);netBox.className=net>=0?'positive':'negative';closeBox.textContent=money(closeProfit);closeBox.className=closeProfit>=0?'positive':'negative'};
+ input.oninput=update;update();slot.querySelector('.panel-cancel').onclick=()=>{slot.innerHTML='';slot.dataset.mode=''};
+ slot.querySelector('.settle-confirm').onclick=()=>{const n=Number(input.value);if(!Number.isInteger(n)||n<0)return alert('تعداد خطوط معتبر نیست.');const totalLines=(Number(a.lines)||0)+n,gross=totalLines*PROFIT_PER_LINE,commission=sumCommission(a);a.lines=totalLines;a.status='closed';a.closedDate=today();a.gross=gross;a.result=gross-commission;a.resultType='profit';a.resultAmount=gross;event(a,'بستن با سود',`${fmt(n)} خط سود به خطوط قبلی اضافه شد؛ مجموع ${fmt(totalLines)} خط؛ سود ناخالص ${money(gross)}؛ کمیسیون قبلی ${money(commission)}؛ خالص ${money(a.result)}`);save();render()};
+}
+function renderHistory(){
+ let el=document.getElementById('historyList');
+ if(!data.arbs.length){el.textContent='تاریخچه‌ای وجود ندارد.';return}
+ let done=data.arbs.filter(a=>a.status==='closed');
+ el.innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>تاریخ بستن</th><th>مبلغ سود/ضرر</th><th>کمیسیون</th><th>نوع نتیجه</th><th>سود نهایی</th><th>حذف</th></tr></thead><tbody>${done.map(a=>`<tr><td>${faDate(a.closedDate)}</td><td>${a.gross!==undefined?money(Math.abs(a.gross)):'—'}</td><td>${money(sumCommission(a))}</td><td>${a.resultType==='loss'?'ضرر':a.resultType==='profit'?'سود':'ثبت قدیمی'}</td><td class="${(a.result||0)>=0?'positive':'negative'}">${money(a.result||0)}</td><td><button class="history-delete" data-id="${a.id}" type="button">حذف</button></td></tr>`).join('')||'<tr><td colspan="6">هنوز آرب تکمیل‌شده‌ای وجود ندارد.</td></tr>'}</tbody></table></div><div class="section"><h2>همه آرب‌ها</h2>${data.arbs.map((a,i)=>`<div class="arb"><div class="arbtop"><b>آرب ${i+1}</b><span class="pill">${a.status==='open'?'باز':'بسته'}</span></div><div class="muted" style="font-size:12px">شروع: ${faDate(a.date)} ${a.closedDate?' | پایان: '+faDate(a.closedDate):''}</div><div>خطوط: ${fmt(a.lines)} · کمیسیون: ${money(sumCommission(a))}</div>${a.status==='closed'?`<b class="${a.result>0?'positive':a.result<0?'negative':''}">نتیجه ثبت‌شده: ${money(a.result||0)}</b>`:''}<div class="notice">${a.events.map(e=>`${faDate(e.date)} · ${e.type}: ${e.detail}`).join('<br>')}</div>${a.status==='closed'?`<button class="btn gold history-edit" data-id="${a.id}">اصلاح سود/ضرر</button>`:''}<button class="history-delete" data-id="${a.id}" type="button">حذف آرب</button></div>`).join('')}</div>`;
+ el.querySelectorAll('.history-delete').forEach(b=>b.onclick=()=>deleteArb(b.dataset.id));
+ el.querySelectorAll('.history-edit').forEach(b=>b.onclick=()=>{let a=data.arbs.find(x=>String(x.id)===b.dataset.id);if(a){a.status='open';delete a.gross;delete a.result;delete a.resultType;delete a.resultAmount;save();render();document.querySelector('[data-tab=\"main\"]')?.click();}});
+}
+function deleteArb(id){
+ if(!confirm('این آرب و سوابق مربوط به آن حذف شود؟ این کار قابل بازگشت نیست.'))return;
+ data.arbs=data.arbs.filter(a=>String(a.id)!==String(id));
+ data.events=data.events.filter(e=>String(e.arbId)!==String(id));
+ save();render();
+}
+
+function startOfWeek(d){let x=new Date(d);let day=(x.getDay()+1)%7;x.setDate(x.getDate()-day);x.setHours(0,0,0,0);return x}
+function inPeriod(a,p){let d=new Date(a.closedDate||a.date);if(p==='day')return (a.closedDate||a.date)===today();if(p==='week')return d>=startOfWeek(new Date())&&d<new Date(startOfWeek(new Date()).getTime()+7*86400000);let key=monthKey(new Date());return monthKey(new Date((a.closedDate||a.date)+'T12:00:00'))===key}
+function report(p='day', targetId='reportContent'){
+  const bounds=periodBounds(p);
+  const list=data.arbs.filter(a=>{
+    const d=new Date((a.closedDate||a.date)+'T12:00:00');
+    return d>=bounds.start && d<bounds.end;
+  });
+  const closed=list.filter(a=>a.status==='closed');
+  const gross=closed.reduce((s,a)=>s+(a.gross||0),0);
+  const comm=list.reduce((s,a)=>s+sumCommission(a),0);
+  const registeredNet=closed.reduce((s,a)=>s+(a.result||0),0);
+  const openEstimate=list.filter(a=>a.status==='open').reduce((s,a)=>s+((Number(a.lines)||0)*PROFIT_PER_LINE-sumCommission(a)),0);
+  const net=registeredNet+openEstimate;
+  const lines=list.reduce((s,a)=>s+(a.lines||0),0);
+  const openCount=list.filter(a=>a.status==='open').length;
+  const rows=list.map((a,i)=>{
+    return `<tr>
+      <td>${i+1}</td><td>${fmt(a.lines||0)}</td>
+      <td>${a.status==='closed'?money(Math.abs(a.gross||0)):money((Number(a.lines)||0)*PROFIT_PER_LINE)}</td><td>${money(sumCommission(a))}</td>
+      <td class="${(a.result||0)>=0?'positive':'negative'}">${a.status==='closed'?money(a.result||0):'ثبت نشده'}</td>
+      <td><button class="report-delete history-delete" data-id="${a.id}" type="button" title="حذف آرب" aria-label="حذف آرب">×</button></td>
+    </tr>`;
+  }).join('');
+  const html=`<div class="card" style="margin:0;background:var(--panel2)">
+    <div style="font-weight:bold;font-size:13px;color:var(--muted)">گزارش ${p==='day'?'امروز':p==='week'?'این هفته':'این ماه'}</div>
+    <div class="stats">
+      <div class="stat"><span>تعداد آرب</span><b>${fmt(list.length)}</b></div>
+      <div class="stat"><span>مجموع خطوط</span><b>${fmt(lines)}</b></div>
+      <div class="stat"><span>کارکرد ناخالص</span><b>${money(gross)}</b></div>
+      <div class="stat"><span>کارکرد خالص</span><b class="${registeredNet>=0?'positive':'negative'}">${money(registeredNet)}</b></div>
+      <div class="stat"><span>آرب‌های باز</span><b>${fmt(openCount)}</b></div>
+      <div class="stat"><span>نتیجه آرب باز</span><b class="${openEstimate>=0?'positive':'negative'}">${money(openEstimate)}</b></div>
+      <div class="stat commission"><span>کل کمیسیون</span><b>${money(comm)}</b></div>
+      <div class="stat do-it-box">✧˖° Ｄｏ ｉｔ °˖✧💪🏻</div>
+    </div>
+    <h2 style="margin-top:14px">آرب‌های ثبت‌شده ${p==='day'?'امروز':''}</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>خط</th><th>مبلغ ناخالص</th><th>کمیسیون</th><th>سود ثبت‌شده</th><th></th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="6">برای این بازه آربی ثبت نشده است.</td></tr>'}</tbody></table></div>
+  </div>`;
+  const el=document.getElementById(targetId);
+  if(el)el.innerHTML=html;
+  if(targetId==='reportContent')document.getElementById('mainDailyReport').innerHTML=html;
+  el?.querySelectorAll('.report-delete').forEach(b=>b.onclick=()=>deleteArb(b.dataset.id));
+}
+function periodBounds(p){
+ let now=new Date(),start,end,label;
+ if(p==='day'){start=new Date(now);start.setHours(0,0,0,0);end=new Date(start);end.setDate(end.getDate()+1);label='امروز'}
+ else if(p==='week'){start=startOfWeek(now);end=new Date(start.getTime()+7*86400000);label='این هفته'}
+ else{const mk=monthKey(now);start=new Date(now);start.setHours(0,0,0,0);while(monthKey(new Date(start.getTime()-86400000))===mk)start.setDate(start.getDate()-1);end=new Date(start);while(monthKey(end)===mk)end.setDate(end.getDate()+1);label='این ماه شمسی'}
+ return {start,end,label,key:p+'_'+dateKey(start)};
+}
+function closePeriod(p){
+ let b=periodBounds(p);
+ let list=data.arbs.filter(a=>a.status==='closed'&&(()=>{let d=new Date((a.closedDate||a.date)+'T12:00:00');return d>=b.start&&d<b.end})());
+ let snap={key:b.key,period:p,label:b.label,start:dateKey(b.start),end:dateKey(new Date(b.end.getTime()-86400000)),closedAt:new Date().toISOString(),count:list.length,lines:list.reduce((s,a)=>s+(a.lines||0),0),commission:list.reduce((s,a)=>s+sumCommission(a),0),gross:list.reduce((s,a)=>s+(a.gross||0),0),net:list.reduce((s,a)=>s+(a.result||0),0)};
+ let i=data.closures.findIndex(x=>x.key===snap.key);if(i>=0)data.closures[i]=snap;else data.closures.unshift(snap);
+ save();renderClosures();
+ alert(`گزارش ${b.label} ذخیره شد. تعداد آرب بسته‌شده: ${fmt(snap.count)}. آرب‌های باز تغییری نکردند.`);
+}
+function renderClosures(){
+ let el=document.getElementById('closureList');if(!el)return;
+ el.innerHTML=data.closures.length?'<h2>گزارش‌های ذخیره‌شده</h2>'+data.closures.map(x=>`<div class="notice"><b>${x.label}</b> · ${faDate(x.start)} تا ${faDate(x.end)}<br>آرب: ${fmt(x.count)} · خطوط: ${fmt(x.lines)} · کمیسیون: ${money(x.commission)} · سود خالص: <b class="${x.net>=0?'positive':'negative'}">${money(x.net)}</b></div>`).join(''):'<div class="notice">هنوز گزارشی ذخیره نشده است.</div>';
+}
+document.querySelectorAll('[data-close-period]').forEach(b=>b.onclick=()=>closePeriod(b.dataset.closePeriod));
+
+document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>report(b.dataset.period));
+document.getElementById('endDayBtn').onclick=()=>{report('day');closePeriod('day')};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['main','reports','history','settings'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='reports'){report();renderClosures()};if(b.dataset.tab==='history')renderHistory()});
+function renderSettings(){document.getElementById('commissionSettings').innerHTML=Object.keys(names).map(k=>`<label>${names[k]} (تومان)</label><input type="number" step="1" id="rate_${k}" value="${data.rates[k]}" min="0">`).join('')}
+document.getElementById('saveSettings').onclick=()=>{Object.keys(names).forEach(k=>data.rates[k]=Math.max(0,Number(document.getElementById('rate_'+k).value)||0));save();renderSettings();roomButtons('startRooms',selected);updateStart();alert('نرخ‌ها ذخیره شد.')};
+function csv(){let rows=[['شناسه','تاریخ شروع','تاریخ بستن','وضعیت','خطوط','اتاق‌ها','کمیسیون','سود ناخالص','نتیجه خالص'],...data.arbs.map(a=>[a.id,a.date,a.closedDate||'',a.status,a.lines,a.rooms.map(k=>names[k]).join('+'),sumCommission(a),a.gross||0,a.result||0])];let content='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\n');download('arb-history.csv',content,'text/csv;charset=utf-8')}
+function download(name,content,type){let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+document.getElementById('csvBtn').onclick=csv;document.getElementById('backupBtn').onclick=()=>download('arb-backup.json',JSON.stringify(data,null,2),'application/json');
+document.getElementById('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!d.arbs||!d.rates)throw 0;if(confirm('اطلاعات فعلی با نسخه پشتیبان جایگزین شود؟')){data=d;save();render();renderSettings();alert('بازیابی انجام شد.')}}catch{alert('فایل پشتیبان معتبر نیست.')}};
+function applyTheme(theme){
+  document.body.dataset.theme=theme;
+  const b=document.getElementById('themeToggle');
+  if(b)b.textContent=theme==='light'?'🌙 تم تیره':'☀️ تم روشن';
+  localStorage.setItem('arbManagerTheme',theme);
+}
+document.getElementById('themeToggle').onclick=()=>applyTheme(document.body.dataset.theme==='light'?'dark':'light');
+applyTheme(localStorage.getItem('arbManagerTheme')||'dark');
+function render(){renderOpen();renderHistory();renderSettings();renderClosures();report('day','mainDailyReport');}roomButtons('startRooms',selected);updateStart();render();
+</script><style>.wrap{max-width:680px!important;padding:4px 8px 12px!important}.head h1{font-size:17px}.card{padding:7px;margin:4px 0}.card h2{font-size:13px;margin-bottom:5px}.tab{padding:6px 5px;font-size:11px}.room{padding:6px 4px;font-size:11px}.arb{padding:7px;margin:4px 0}.stat{padding:4px 6px}.stat b{font-size:12px}.actions button{font-size:10px;padding:6px 2px}.inline-panel{padding:7px}.btn{font-size:11px;padding:6px 7px}.notice{font-size:10px;padding:6px}table{font-size:10px}td,th{padding:4px 3px}.result-choice{display:flex;gap:7px}.result-choice button{flex:1}.profit-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}.profit-results .stat{margin:0}.profit-results .stat b{font-size:12px;white-space:nowrap}
+/* آخرین ریزتنظیمات ظاهری */
+.open-arb-card{width:86%;max-width:540px;margin:5px auto}
+.open-tools{display:flex;align-items:center;gap:6px}
+.open-delete{width:21px;height:21px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:17px;line-height:19px;cursor:pointer;opacity:.8}
+.open-delete:hover{background:var(--panel2);color:var(--red)}
+.open-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0}.open-stats .stat{min-width:0}.open-stats .stat b{font-size:11px;white-space:nowrap}.report-open-summary{margin-top:10px}
+.history-delete{display:inline-block;width:auto;margin:0;padding:0 4px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:16px;line-height:1.2;cursor:pointer;text-decoration:none}
+.history-delete:hover{color:var(--red);background:transparent}
+td .history-delete{white-space:nowrap}
+.panel-actions{display:flex;gap:8px;margin-top:8px}.panel-actions button{flex:1;min-width:0}
+.do-it-box{margin:0;min-height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+</style></body></html>
+
