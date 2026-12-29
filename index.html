@@ -94,11 +94,11 @@ td,th{padding:5px 4px}
 <header class="head"><div><h1>دفتر مدیریت آرب</h1><div class="sub">ثبت ساده، پیگیری و گزارش عملکرد</div></div><div style="display:flex;align-items:center;gap:7px"><button class="btn ghost theme-toggle" id="themeToggle" type="button">☀️ تم روشن</button><div class="pill">نسخه ۲</div></div></header>
 <nav class="tabs"><button class="tab active" data-tab="main">ثبت آرب</button><button class="tab" data-tab="reports">گزارش‌ها</button><button class="tab" data-tab="history">تاریخچه</button><button class="tab" data-tab="settings">تنظیمات</button></nav>
 <section id="main">
-<div class="card"><h2>＋ شروع آرب جدید</h2><div class="rooms" id="startRooms"></div>
-<label>تعداد خطوط اولیه</label><input id="startLines" type="number" step="1" placeholder="مثلاً ۵۰" inputmode="numeric">
+<div class="card"><h2>＋ شروع آرب جدید</h2><div class="muted" style="font-size:12px;margin-bottom:8px">اتاق‌های شروع را با لمس انتخاب کن (حداقل دو اتاق).</div><div class="rooms" id="startRooms"></div>
+<label>تعداد خطوط اولیه</label><input id="startLines" type="number" min="0" step="1" placeholder="مثلاً ۵۰" inputmode="numeric">
 <div class="notice" id="startCommission">کمیسیون شروع: ۰ تومان</div><button class="btn green" id="createArb">ثبت و شروع آرب</button></div>
-<div class="card"><h2>گزارش امروز</h2><div id="mainDailyReport" class="section"></div><button class="btn green" id="endDayBtn">پایان روز</button></div>
 <div class="card"><h2>آرب‌های باز</h2><div id="openList" class="muted">هنوز آرب بازی ثبت نشده.</div></div>
+<div class="card"><h2>گزارش امروز</h2><div id="mainDailyReport" class="section"></div><button class="btn green" id="endDayBtn">پایان روز</button></div>
 </section>
 <section id="reports" class="hidden"><div class="card"><h2>گزارش عملکرد</h2><div class="row"><button class="btn ghost" data-period="day">امروز</button><button class="btn ghost" data-period="week">این هفته</button><button class="btn ghost" data-period="month">این ماه</button></div><div id="reportContent" class="section"></div><div class="section"><h2>ثبت پایان دوره</h2><div class="row"><button class="btn gold" data-close-period="day">پایان امروز</button><button class="btn gold" data-close-period="week">پایان هفته</button><button class="btn gold" data-close-period="month">پایان ماه</button></div><div class="notice">پایان دوره فقط گزارش را ذخیره می‌کند؛ آرب‌های باز بسته نمی‌شوند و برای روز بعد باقی می‌مانند.</div><div id="closureList"></div></div></div><div class="card"><h2>پشتیبان و خروجی</h2><div class="row"><button class="btn" id="csvBtn">دریافت CSV</button><button class="btn ghost" id="backupBtn">پشتیبان JSON</button></div><label class="btn ghost" style="display:block;text-align:center;cursor:pointer">بازیابی پشتیبان JSON<input id="restoreFile" type="file" accept=".json,application/json" style="display:none"></label></div></section>
 <section id="history" class="hidden"><div class="card"><h2>تاریخچه آرب‌ها</h2><div id="historyList"></div></div></section>
@@ -122,11 +122,11 @@ const sumCommission=a=>(a.commissions||[]).reduce((s,x)=>s+(Number(x.amount)||0)
 const roomButtons=(target,chosen,mode='multi')=>{document.getElementById(target).innerHTML=Object.keys(names).map(k=>`<button class="room ${chosen.includes(k)?'selected':''}" data-room="${k}">${names[k]}<small>${money(data.rates[k])}</small></button>`).join('');document.querySelectorAll(`#${target} [data-room]`).forEach(b=>b.onclick=()=>{let k=b.dataset.room;if(mode==='single')chosen.splice(0,chosen.length,k);else chosen.includes(k)?chosen.splice(chosen.indexOf(k),1):chosen.push(k);roomButtons(target,chosen,mode);if(target==='startRooms')updateStart()})};
 function updateStart(){let c=selected.reduce((s,k)=>s+data.rates[k],0);document.getElementById('startCommission').textContent='کمیسیون شروع: '+money(c)}
 function event(a,type,detail){let e={date:today(),type,detail};a.events.push(e);data.events.push({arbId:a.id,...e})}
-document.getElementById('createArb').onclick=()=>{let lines=+document.getElementById('startLines').value;if(selected.length<1)return alert('حداقل یک اتاق انتخاب کن.');if(!Number.isInteger(lines))return alert('تعداد خطوط را درست وارد کن.');let a={id:Date.now()+Math.random(),date:today(),status:selected.length===1?'closed':'open',lines,rooms:[...selected],commissions:selected.map(k=>({room:k,amount:data.rates[k]})),events:[]};if(selected.length===1){const gross=lines*PROFIT_PER_LINE,commission=sumCommission(a);a.closedDate=today();a.gross=gross;a.result=gross-commission;a.resultType=a.result<0?'loss':'profit';a.resultAmount=Math.abs(gross);event(a,'معامله داخل اتاق',`${fmt(lines)} خط؛ سود/ضرر ناخالص ${money(gross)}؛ کمیسیون ${money(commission)}؛ خالص ${money(a.result)}`)}else event(a,'شروع',`${fmt(lines)} خط، ${selected.map(k=>names[k]).join(' و ')}`);data.arbs.unshift(a);save();selected=[];document.getElementById('startLines').value='';roomButtons('startRooms',selected);updateStart();render();};
+document.getElementById('createArb').onclick=()=>{let lines=+document.getElementById('startLines').value;if(selected.length<2)return alert('حداقل دو اتاق انتخاب کن.');if(!Number.isInteger(lines)||lines<0)return alert('تعداد خطوط را درست وارد کن.');let a={id:Date.now()+Math.random(),date:today(),status:'open',lines,rooms:[...selected],commissions:selected.map(k=>({room:k,amount:data.rates[k]})),events:[]};event(a,'شروع',`${lines} خط، ${selected.map(k=>names[k]).join(' و ')}`);data.arbs.unshift(a);save();selected=[];document.getElementById('startLines').value='';roomButtons('startRooms',selected);updateStart();render();};
 function renderOpen(){
  let el=document.getElementById('openList'),open=data.arbs.filter(a=>a.status==='open');
  if(!open.length){el.textContent='هنوز آرب بازی ثبت نشده.';return}
- el.innerHTML=open.map(a=>{const net=(Number(a.lines)||0)*PROFIT_PER_LINE-sumCommission(a);return `<article class="arb open-arb-card" data-arb="${a.id}"><div class="arbtop"><b>آرب ${data.arbs.indexOf(a)+1}</b><div class="open-tools"><span class="pill">باز</span><button type="button" class="open-delete" data-action="delete" data-id="${a.id}" title="حذف آرب" aria-label="حذف آرب">×</button></div></div><div class="stats open-stats"><div class="stat"><span>خط</span><b>${fmt(a.lines)}</b></div><div class="stat"><span>سود و زیان</span><b class="${net>=0?'positive':'negative'}">${money(net)}</b></div><div class="stat commission"><span>مجموع کمیسیون</span><b>${money(sumCommission(a))}</b></div></div><div class="muted" style="font-size:12px">اتاق‌ها: ${a.rooms.map(k=>names[k]).join('، ')}</div><div class="muted" style="font-size:12px">مسیر: ${a.events.map(e=>e.type==='ارتقا'?e.detail:'').filter(Boolean).join(' ← ')||'شروع اولیه'}</div><div class="actions"><button class="btn" data-action="upgrade" data-id="${a.id}">ارتقا</button><button class="btn close-soft" data-action="close" data-id="${a.id}">بستن</button><button class="btn green" data-action="profit" data-id="${a.id}">ثبت نتیجه</button></div><div class="inline-slot"></div></article>`}).join('');
+ el.innerHTML=open.map(a=>`<article class="arb" data-arb="${a.id}"><div class="arbtop"><b>آرب ${data.arbs.indexOf(a)+1}</b><span class="pill">باز</span></div><div class="stats"><div class="stat"><span>مجموع خطوط</span><b>${fmt(a.lines)}</b></div><div class="stat commission"><span>مجموع کمیسیون</span><b>${money(sumCommission(a))}</b></div></div><div class="muted" style="font-size:12px">اتاق‌ها: ${a.rooms.map(k=>names[k]).join('، ')}</div><div class="muted" style="font-size:12px">مسیر: ${a.events.map(e=>e.type==='ارتقا'?e.detail:'').filter(Boolean).join(' ← ')||'شروع اولیه'}</div><div class="actions"><button class="btn" data-action="upgrade" data-id="${a.id}">ارتقا</button><button class="btn close-soft" data-action="close" data-id="${a.id}">بستن</button><button class="btn green" data-action="profit" data-id="${a.id}">بستن با سود</button><button class="btn ghost" data-action="delete" data-id="${a.id}">حذف آرب</button></div><div class="inline-slot"></div></article>`).join('');
  el.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>operate(b.dataset.id,b.dataset.action));
 }
 function operate(id,action){
@@ -136,11 +136,11 @@ function operate(id,action){
  if(action==='upgrade'){
   if(slot.dataset.mode===action){slot.innerHTML='';slot.dataset.mode='';return;}
   slot.dataset.mode=action;let chosen=[];
-  slot.innerHTML=`<div class="inline-panel"><h2>ثبت ارتقا</h2><label>اتاق یا اتاق‌های ارتقا</label><div class="rooms panel-rooms"></div><label>نوع تغییر</label><div class="result-choice"><button type="button" class="btn green line-plus">افزایش</button><button type="button" class="btn ghost line-minus">کاهش</button></div><div class="notice panel-commission">کمیسیون ارتقا: ۰ تومان</div><label>تعداد خطوط</label><input class="panel-lines" type="number" step="1" placeholder="۰ برای جابه‌جایی بدون تغییر خطوط" inputmode="numeric"><div class="notice line-preview">تغییر خطوط: +۰ · مقدار صفر یعنی فقط کمیسیون اتاق مقصد</div><div class="panel-actions"><button class="btn green panel-confirm">ثبت ارتقا</button><button class="btn ghost panel-cancel">انصراف</button></div></div>`;
+  slot.innerHTML=`<div class="inline-panel"><h2>ثبت ارتقا</h2><label>نوع تغییر خطوط</label><div class="result-choice"><button type="button" class="btn green line-plus">افزایش خطوط</button><button type="button" class="btn ghost line-minus">کاهش / منفی</button></div><label>تعداد خطوط</label><input class="panel-lines" type="number" min="1" step="1" placeholder="مثلاً ۱۰۰" inputmode="numeric"><div class="notice line-preview">تغییر خطوط: +۰</div><label>اتاق یا اتاق‌های ارتقا</label><div class="rooms panel-rooms"></div><div class="notice panel-commission">کمیسیون ارتقا: ۰ تومان</div><button class="btn green panel-confirm">ثبت ارتقا</button><button class="btn ghost panel-cancel">انصراف</button></div>`;
   let sign=1;const lineInput=slot.querySelector('.panel-lines');const linePreview=slot.querySelector('.line-preview');const setSign=v=>{sign=v;slot.querySelector('.line-plus').className='btn '+(v===1?'green':'ghost')+' line-plus';slot.querySelector('.line-minus').className='btn '+(v===-1?'green':'ghost')+' line-minus';linePreview.textContent='تغییر خطوط: '+fmt(sign*(Number(lineInput.value)||0))};slot.querySelector('.line-plus').onclick=()=>setSign(1);slot.querySelector('.line-minus').onclick=()=>setSign(-1);lineInput.oninput=()=>setSign(sign);const rooms=slot.querySelector('.panel-rooms');rooms.innerHTML=Object.keys(names).map(k=>`<button type="button" class="room" data-room="${k}">${names[k]}<small>${money(data.rates[k])}</small></button>`).join('');
   rooms.querySelectorAll('[data-room]').forEach(btn=>btn.onclick=()=>{let k=btn.dataset.room;chosen.includes(k)?chosen.splice(chosen.indexOf(k),1):chosen.push(k);btn.classList.toggle('selected',chosen.includes(k));slot.querySelector('.panel-commission').textContent='کمیسیون ارتقا: '+money(chosen.reduce((s,x)=>s+data.rates[x],0));});
   slot.querySelector('.panel-cancel').onclick=()=>{slot.innerHTML='';slot.dataset.mode=''};
-  slot.querySelector('.panel-confirm').onclick=()=>{let lines=Number(slot.querySelector('.panel-lines').value);if(!Number.isInteger(lines))return alert('تعداد خطوط معتبر نیست.');if(!chosen.length)return alert('حداقل یک اتاق ارتقا انتخاب کن.');const delta=sign*lines;if(delta!==0)a.lines=(Number(a.lines)||0)+delta;chosen.forEach(k=>{if(!a.rooms.includes(k))a.rooms.push(k);a.commissions.push({room:k,amount:data.rates[k]})});const fee=chosen.reduce((s,k)=>s+data.rates[k],0);const detail=delta===0?`جابه‌جایی به ${chosen.map(k=>names[k]).join(' و ')} بدون تغییر خطوط؛ فقط کمیسیون ${money(fee)}`:`${fmt(delta)} خط به ${chosen.map(k=>names[k]).join(' و ')}؛ کمیسیون ${money(fee)}`;event(a,delta===0?'جابه‌جایی بدون تغییر خطوط':'ارتقا',detail);save();render()};return;
+  slot.querySelector('.panel-confirm').onclick=()=>{let lines=Number(slot.querySelector('.panel-lines').value);if(!Number.isInteger(lines)||lines<1)return alert('تعداد خطوط معتبر نیست.');if(!chosen.length)return alert('حداقل یک اتاق ارتقا انتخاب کن.');const delta=sign*lines;a.lines=(Number(a.lines)||0)+delta;chosen.forEach(k=>{if(!a.rooms.includes(k))a.rooms.push(k);a.commissions.push({room:k,amount:data.rates[k]})});event(a,'ارتقا',`${fmt(delta)} خط به ${chosen.map(k=>names[k]).join(' و ')}؛ کمیسیون ${money(chosen.reduce((s,k)=>s+data.rates[k],0))}`);save();render()};return;
  }
  // بستن عادی بدون پرسش: محاسبه خودکار بر اساس خطوط خالص و کمیسیون
  if(action==='close'){
@@ -148,37 +148,21 @@ function operate(id,action){
   a.status='closed';a.closedDate=today();a.gross=gross;a.result=gross-sumCommission(a);a.resultType=gross<0?'loss':'profit';a.resultAmount=Math.abs(gross);
   event(a,'بستن خودکار',`${fmt(a.lines)} خط × ${money(PROFIT_PER_LINE)}؛ کمیسیون ${money(sumCommission(a))}؛ خالص ${money(a.result)}`);save();render();return;
  }
- // ثبت نتیجه نهایی: انتخاب سود یا ضرر، سپس وارد کردن تعداد خطوط
+ // بستن با سود: تعداد خطوط سود را می‌گیرد، نه مبلغ تومان
  const mode='profit';if(slot.dataset.mode===mode){slot.innerHTML='';slot.dataset.mode='';return;}
  slot.dataset.mode=mode;
- slot.innerHTML=`<div class="inline-panel"><h2>ثبت نتیجه آرب</h2><label>نوع نتیجه</label><div class="result-choice"><button type="button" class="btn green settle-profit">بستن با سود</button><button type="button" class="btn ghost settle-loss">بستن با ضرر</button></div><label>تعداد خطوط</label><input class="profit-lines" type="number" step="1" placeholder="مثلاً ۵۰" inputmode="numeric"><div class="profit-results"><div class="stat"><span>سود خالص</span><b class="profit-net">—</b></div><div class="stat"><span>نتیجه بستن</span><b class="profit-close">—</b></div></div><div class="panel-actions"><button class="btn green settle-confirm">ثبت نتیجه و بستن</button><button class="btn ghost panel-cancel">انصراف</button></div></div>`;
- const input=slot.querySelector('.profit-lines'),netBox=slot.querySelector('.profit-net'),closeBox=slot.querySelector('.profit-close');
- let sign=1;
- const setSign=v=>{sign=v;slot.querySelector('.settle-profit').className='btn '+(v===1?'green':'ghost')+' settle-profit';slot.querySelector('.settle-loss').className='btn '+(v===-1?'green':'ghost')+' settle-loss';update()};
- const update=()=>{const n=Number(input.value)||0,delta=sign*n,totalLines=(Number(a.lines)||0)+delta,gross=totalLines*PROFIT_PER_LINE,closeAmount=delta*PROFIT_PER_LINE,commission=sumCommission(a),net=gross-commission;netBox.textContent=money(net);netBox.className=net>=0?'positive':'negative';closeBox.textContent=(closeAmount>0?'+':closeAmount<0?'−':'')+money(Math.abs(closeAmount));closeBox.className=closeAmount>=0?'positive':'negative'};
- slot.querySelector('.settle-profit').onclick=()=>setSign(1);slot.querySelector('.settle-loss').onclick=()=>setSign(-1);
+ slot.innerHTML=`<div class="inline-panel"><h2>بستن با سود بر اساس خط</h2><div class="notice">خطوط فعلی: <b>${fmt(a.lines||0)}</b><br>سود هر خط: <b>${money(PROFIT_PER_LINE)}</b><br>کمیسیون ثبت‌شده تا این لحظه: <b>${money(sumCommission(a))}</b><br>برای بستن با سود، کمیسیون تازه‌ای اضافه نمی‌شود.</div><label>تعداد خطوط سودشده (به خطوط فعلی اضافه می‌شود)</label><input class="profit-lines" type="number" min="0" step="1" placeholder="مثلاً ۵۰" inputmode="numeric"><div class="notice profit-preview">نتیجه خالص: —</div><button class="btn green settle-confirm">ثبت و بستن آرب</button><button class="btn ghost panel-cancel">انصراف</button></div>`;
+ const input=slot.querySelector('.profit-lines'),preview=slot.querySelector('.profit-preview');
+ const update=()=>{const n=Number(input.value)||0,totalLines=(Number(a.lines)||0)+n,gross=totalLines*PROFIT_PER_LINE,commission=sumCommission(a),net=gross-commission;preview.innerHTML=`خطوط نهایی: <b>${fmt(totalLines)}</b><br>سود ناخالص: <b>${money(gross)}</b><br>کمیسیون قبلی (شروع و جابه‌جایی): ${money(commission)}<br>سود خالص: <b class="${net>=0?'positive':'negative'}">${money(net)}</b>`};
  input.oninput=update;update();slot.querySelector('.panel-cancel').onclick=()=>{slot.innerHTML='';slot.dataset.mode=''};
- slot.querySelector('.settle-confirm').onclick=()=>{const n=Number(input.value);if(!Number.isInteger(n))return alert('تعداد خطوط معتبر نیست.');const delta=sign*n,totalLines=(Number(a.lines)||0)+delta,gross=totalLines*PROFIT_PER_LINE,commission=sumCommission(a);a.lines=totalLines;a.status='closed';a.closedDate=today();a.gross=gross;a.result=gross-commission;a.resultType=a.result<0?'loss':'profit';a.resultAmount=Math.abs(gross);const resultName=sign===1?'بستن با سود':'بستن با ضرر';event(a,resultName,`${fmt(Math.abs(delta))} خط ${sign===1?'سود':'ضرر'}؛ مجموع خطوط ${fmt(totalLines)}؛ نتیجه ناخالص ${money(gross)}؛ کمیسیون ${money(commission)}؛ خالص ${money(a.result)}`);save();render()};
+ slot.querySelector('.settle-confirm').onclick=()=>{const n=Number(input.value);if(!Number.isInteger(n)||n<0)return alert('تعداد خطوط معتبر نیست.');const totalLines=(Number(a.lines)||0)+n,gross=totalLines*PROFIT_PER_LINE,commission=sumCommission(a);a.lines=totalLines;a.status='closed';a.closedDate=today();a.gross=gross;a.result=gross-commission;a.resultType='profit';a.resultAmount=gross;event(a,'بستن با سود',`${fmt(n)} خط سود به خطوط قبلی اضافه شد؛ مجموع ${fmt(totalLines)} خط؛ سود ناخالص ${money(gross)}؛ کمیسیون قبلی ${money(commission)}؛ خالص ${money(a.result)}`);save();render()};
 }
 function renderHistory(){
  let el=document.getElementById('historyList');
  if(!data.arbs.length){el.textContent='تاریخچه‌ای وجود ندارد.';return}
  let done=data.arbs.filter(a=>a.status==='closed');
- el.innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>تاریخ بستن</th><th>مبلغ سود/ضرر</th><th>کمیسیون</th><th>نوع نتیجه</th><th>سود نهایی</th><th>حذف</th></tr></thead><tbody>${done.map(a=>`<tr><td>${faDate(a.closedDate)}</td><td>${a.gross!==undefined?money(Math.abs(a.gross)):'—'}</td><td>${money(sumCommission(a))}</td><td>${a.resultType==='loss'?'ضرر':a.resultType==='profit'?'سود':'ثبت قدیمی'}</td><td class="${(a.result||0)>=0?'positive':'negative'}">${money(a.result||0)}</td><td><button class="history-delete" data-id="${a.id}" type="button">حذف</button></td></tr>`).join('')||'<tr><td colspan="6">هنوز آرب تکمیل‌شده‌ای وجود ندارد.</td></tr>'}</tbody></table></div><div class="section"><h2>همه آرب‌ها</h2>${data.arbs.map((a,i)=>`<div class="arb"><div class="arbtop"><b>آرب ${i+1}</b><span class="pill">${a.status==='open'?'باز':'بسته'}</span></div><div class="muted" style="font-size:12px">شروع: ${faDate(a.date)} ${a.closedDate?' | پایان: '+faDate(a.closedDate):''}</div><div>خطوط: ${fmt(a.lines)} · کمیسیون: ${money(sumCommission(a))}</div>${a.status==='closed'?`<b class="${a.result>0?'positive':a.result<0?'negative':''}">نتیجه ثبت‌شده: ${money(a.result||0)}</b>`:''}<div class="notice">${a.events.map(e=>`${faDate(e.date)} · ${e.type}: ${e.detail}`).join('<br>')}</div><button class="btn ghost date-edit" data-id="${a.id}">ویرایش تاریخ آرب</button><div class="inline-panel date-panel hidden" id="datepanel_${a.id}"><label>تاریخ شروع آرب</label><input type="date" class="date-start" value="${a.date}"><div class="muted" style="font-size:11px;margin-top:5px">${a.status==='closed'?'تاریخ پایان هم به همان اندازه جابه‌جا می‌شود.':'آرب هنوز باز است؛ فقط تاریخ شروع و سوابقش جابه‌جا می‌شوند.'}</div><div class="row"><button class="btn green date-save" data-id="${a.id}">ذخیره تاریخ</button><button class="btn ghost date-cancel" data-id="${a.id}">انصراف</button></div></div>${a.status==='closed'?`<button class="btn gold history-edit" data-id="${a.id}">اصلاح سود/ضرر</button>`:''}<button class="history-delete" data-id="${a.id}" type="button">حذف آرب</button></div>`).join('')}</div>`;
+ el.innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>تاریخ بستن</th><th>مبلغ سود/ضرر</th><th>کمیسیون</th><th>نوع نتیجه</th><th>سود نهایی</th><th>حذف</th></tr></thead><tbody>${done.map(a=>`<tr><td>${faDate(a.closedDate)}</td><td>${a.gross!==undefined?money(Math.abs(a.gross)):'—'}</td><td>${money(sumCommission(a))}</td><td>${a.resultType==='loss'?'ضرر':a.resultType==='profit'?'سود':'ثبت قدیمی'}</td><td class="${(a.result||0)>=0?'positive':'negative'}">${money(a.result||0)}</td><td><button class="btn red history-delete" data-id="${a.id}" style="margin:0;padding:6px">حذف</button></td></tr>`).join('')||'<tr><td colspan="6">هنوز آرب تکمیل‌شده‌ای وجود ندارد.</td></tr>'}</tbody></table></div><div class="section"><h2>همه آرب‌ها</h2>${data.arbs.map((a,i)=>`<div class="arb"><div class="arbtop"><b>آرب ${i+1}</b><span class="pill">${a.status==='open'?'باز':'بسته'}</span></div><div class="muted" style="font-size:12px">شروع: ${faDate(a.date)} ${a.closedDate?' | پایان: '+faDate(a.closedDate):''}</div><div>خطوط: ${fmt(a.lines)} · کمیسیون: ${money(sumCommission(a))}</div>${a.status==='closed'?`<b class="${a.result>0?'positive':a.result<0?'negative':''}">نتیجه ثبت‌شده: ${money(a.result||0)}</b>`:''}<div class="notice">${a.events.map(e=>`${faDate(e.date)} · ${e.type}: ${e.detail}`).join('<br>')}</div>${a.status==='closed'?`<button class="btn gold history-edit" data-id="${a.id}">اصلاح سود/ضرر</button>`:''}<button class="btn red history-delete" data-id="${a.id}">حذف آرب</button></div>`).join('')}</div>`;
  el.querySelectorAll('.history-delete').forEach(b=>b.onclick=()=>deleteArb(b.dataset.id));
- el.querySelectorAll('.date-edit').forEach(b=>b.onclick=()=>{const p=document.getElementById('datepanel_'+b.dataset.id);p.classList.toggle('hidden')});
- el.querySelectorAll('.date-cancel').forEach(b=>b.onclick=()=>document.getElementById('datepanel_'+b.dataset.id).classList.add('hidden'));
- el.querySelectorAll('.date-save').forEach(b=>b.onclick=()=>{
-   const a=data.arbs.find(x=>String(x.id)===b.dataset.id); if(!a)return;
-   const panel=document.getElementById('datepanel_'+b.dataset.id), next=panel.querySelector('.date-start').value;
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(next))return alert('تاریخ معتبر انتخاب کن.');
-   const old=a.date, delta=Math.round((new Date(next+'T12:00:00')-new Date(old+'T12:00:00'))/86400000);
-   const shift=d=>{if(!d)return d;const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+delta);return dateKey(x)};
-   a.date=next;if(a.closedDate)a.closedDate=shift(a.closedDate);
-   (a.events||[]).forEach(e=>{if(e.date)e.date=shift(e.date)});
-   data.events.forEach(e=>{if(String(e.arbId)===String(a.id)&&e.date)e.date=shift(e.date)});
-   save();render();
- });
  el.querySelectorAll('.history-edit').forEach(b=>b.onclick=()=>{let a=data.arbs.find(x=>String(x.id)===b.dataset.id);if(a){a.status='open';delete a.gross;delete a.result;delete a.resultType;delete a.resultAmount;save();render();document.querySelector('[data-tab=\"main\"]')?.click();}});
 }
 function deleteArb(id){
@@ -205,28 +189,33 @@ function report(p='day', targetId='reportContent'){
   const lines=list.reduce((s,a)=>s+(a.lines||0),0);
   const openCount=list.filter(a=>a.status==='open').length;
   const rows=list.map((a,i)=>{
+    const type='عادی';
     return `<tr>
-      <td>${i+1}</td><td>${fmt(a.lines||0)}</td>
-      <td>${a.status==='closed'?money(Math.abs(a.gross||0)):money((Number(a.lines)||0)*PROFIT_PER_LINE)}</td><td>${money(sumCommission(a))}</td>
-      <td class="${(a.result||0)>=0?'positive':'negative'}">${a.status==='closed'?money(a.result||0):'ثبت نشده'}</td>
-      <td><button class="report-delete history-delete" data-id="${a.id}" type="button" title="حذف آرب" aria-label="حذف آرب">×</button></td>
+      <td>${i+1}</td><td>${type}</td><td>${fmt(a.lines||0)}</td>
+      <td>${a.status==='closed'?money(Math.abs(a.gross||0)):money((Number(a.lines)||0)*PROFIT_PER_LINE)+' (تخمینی)'}</td><td>${money(sumCommission(a))}</td>
+      <td class="${(a.result||0)>=0?'positive':'negative'}">${a.status==='closed'?money(a.result||0):'سود ثبت نشده'}</td>
+      <td><button class="btn red report-delete" data-id="${a.id}" style="margin:0;padding:6px 9px;width:auto">حذف</button></td>
     </tr>`;
   }).join('');
   const html=`<div class="card" style="margin:0;background:var(--panel2)">
     <div style="font-weight:bold;font-size:13px;color:var(--muted)">گزارش ${p==='day'?'امروز':p==='week'?'این هفته':'این ماه'}</div>
+    <div style="font-size:20px;font-weight:bold;margin:2px 0 10px">کارکرد لحظه‌ای: <span class="${net>=0?'positive':'negative'}">${money(net)}</span></div><div class="muted" style="font-size:11px;margin-bottom:8px">شامل سود تخمینی آرب‌های باز؛ سود آن‌ها هنوز ثبت نهایی نشده است.</div>
     <div class="stats">
-      <div class="stat"><span>تعداد آرب</span><b>${fmt(list.length)}</b></div>
+      <div class="stat"><span>تعداد کل آرب‌ها</span><b>${fmt(list.length)}</b></div>
+      <div class="stat"><span>آرب عادی</span><b>${fmt(list.length)}</b></div>
+      <div class="stat"><span>آرب ضربری</span><b>۰</b></div>
       <div class="stat"><span>مجموع خطوط</span><b>${fmt(lines)}</b></div>
-      <div class="stat"><span>کارکرد ناخالص</span><b>${money(gross)}</b></div>
-      <div class="stat"><span>کارکرد خالص</span><b class="${registeredNet>=0?'positive':'negative'}">${money(registeredNet)}</b></div>
       <div class="stat"><span>آرب‌های باز</span><b>${fmt(openCount)}</b></div>
-      <div class="stat"><span>نتیجه آرب باز</span><b class="${openEstimate>=0?'positive':'negative'}">${money(openEstimate)}</b></div>
-      <div class="stat commission"><span>کل کمیسیون</span><b>${money(comm)}</b></div>
-      <div class="stat do-it-box">✧˖° Ｄｏ ｉｔ °˖✧💪🏻</div>
+      <div class="stat commission"><span>کل کمیسیون آرب‌ها</span><b>${money(comm)}</b></div>
+      <div class="stat"><span>درآمد ناخالص ثبت‌شده</span><b>${money(gross)}</b></div>
+      <div class="stat"><span>سود خالص ثبت‌شده</span><b class="${registeredNet>=0?'positive':'negative'}">${money(registeredNet)}</b></div><div class="stat"><span>سود تخمینی آرب‌های باز</span><b class="${openEstimate>=0?'positive':'negative'}">${money(openEstimate)}</b></div>
+      <div class="stat"><span>مبلغ خطوط ضربری</span><b>۰ تومان</b></div>
+      <div class="stat"><span>کسر آرب ضربری</span><b>۰ تومان</b></div>
     </div>
     <h2 style="margin-top:14px">آرب‌های ثبت‌شده ${p==='day'?'امروز':''}</h2>
-    <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>خط</th><th>مبلغ ناخالص</th><th>کمیسیون</th><th>سود ثبت‌شده</th><th></th></tr></thead>
-    <tbody>${rows||'<tr><td colspan="6">برای این بازه آربی ثبت نشده است.</td></tr>'}</tbody></table></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>نوع</th><th>خط</th><th>مبلغ ناخالص / تخمینی</th><th>کمیسیون</th><th>سود ثبت‌شده</th><th>حذف</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="7">برای این بازه آربی ثبت نشده است.</td></tr>'}</tbody></table></div>
+    <div class="notice"><b>محاسبه:</b><br>سود ناخالص هر خط: ۲۳٬۰۰۰ تومان.<br>بستن عادی: خطوط خالص × ۲۳٬۰۰۰ − کمیسیون کل<br>کارکرد لحظه‌ای شامل برآورد آرب‌های باز است؛ سود ثبت‌شده فقط برای آرب‌های بسته نمایش داده می‌شود. در برآورد، کمیسیون ثبت‌شده شروع و جابه‌جایی کسر شده است.</div>
   </div>`;
   const el=document.getElementById(targetId);
   if(el)el.innerHTML=html;
@@ -272,17 +261,4 @@ function applyTheme(theme){
 document.getElementById('themeToggle').onclick=()=>applyTheme(document.body.dataset.theme==='light'?'dark':'light');
 applyTheme(localStorage.getItem('arbManagerTheme')||'dark');
 function render(){renderOpen();renderHistory();renderSettings();renderClosures();report('day','mainDailyReport');}roomButtons('startRooms',selected);updateStart();render();
-</script><style>.wrap{max-width:680px!important;padding:4px 8px 12px!important}.head h1{font-size:17px}.card{padding:7px;margin:4px 0}.card h2{font-size:13px;margin-bottom:5px}.tab{padding:6px 5px;font-size:11px}.room{padding:6px 4px;font-size:11px}.arb{padding:7px;margin:4px 0}.stat{padding:4px 6px}.stat b{font-size:12px}.actions button{font-size:10px;padding:6px 2px}.inline-panel{padding:7px}.btn{font-size:11px;padding:6px 7px}.notice{font-size:10px;padding:6px}table{font-size:10px}td,th{padding:4px 3px}.result-choice{display:flex;gap:7px}.result-choice button{flex:1}.profit-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}.profit-results .stat{margin:0}.profit-results .stat b{font-size:12px;white-space:nowrap}
-/* آخرین ریزتنظیمات ظاهری */
-.open-arb-card{width:86%;max-width:540px;margin:5px auto}
-.open-tools{display:flex;align-items:center;gap:6px}
-.open-delete{width:21px;height:21px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:17px;line-height:19px;cursor:pointer;opacity:.8}
-.open-delete:hover{background:var(--panel2);color:var(--red)}
-.open-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0}.open-stats .stat{min-width:0}.open-stats .stat b{font-size:11px;white-space:nowrap}.report-open-summary{margin-top:10px}
-.history-delete{display:inline-block;width:auto;margin:0;padding:0 4px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:16px;line-height:1.2;cursor:pointer;text-decoration:none}
-.history-delete:hover{color:var(--red);background:transparent}
-td .history-delete{white-space:nowrap}
-.panel-actions{display:flex;gap:8px;margin-top:8px}.panel-actions button{flex:1;min-width:0}
-.do-it-box{margin:0;min-height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
-</style></body></html>
-
+</script><style>.wrap{max-width:680px!important;padding:4px 8px 12px!important}.head h1{font-size:17px}.card{padding:7px;margin:4px 0}.card h2{font-size:13px;margin-bottom:5px}.tab{padding:6px 5px;font-size:11px}.room{padding:6px 4px;font-size:11px}.arb{padding:7px;margin:4px 0}.stat{padding:4px 6px}.stat b{font-size:12px}.actions button{font-size:10px;padding:6px 2px}.inline-panel{padding:7px}.btn{font-size:11px;padding:6px 7px}.notice{font-size:10px;padding:6px}table{font-size:10px}td,th{padding:4px 3px}.result-choice{display:flex;gap:7px}.result-choice button{flex:1}</style></body></html>
